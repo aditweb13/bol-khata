@@ -168,12 +168,12 @@ Effort: S under 1 hour · M 1 to 3 hours · L half a day or more.
 Start 7B early; it runs in parallel with development.
 
 ### 7A. Repository
-- [ ] Public GitHub repo, starts without secrets
-- [ ] `.env.example` lists every variable with placeholders
-- [ ] `LICENSE` (MIT)
-- [ ] README commands verified from a fresh clone
-- [ ] Docs match the code (update MEMORY.md state and changelog)
-- [ ] Repo stays public until results (or Round 3 end if shortlisted)
+- [x] Public GitHub repo, starts without secrets — https://github.com/aditweb13/bol-khata (verified: no .env/secrets/caches in the pushed tree)
+- [x] `.env.example` lists every variable with placeholders (14 vars: Sarvam, LLM + base/model, DB_PATH, OPS_ENABLED, RATE_LIMIT, TRUST_PROXY, COLLECT_METRICS, PUBLIC_BASE_URL, PAY_LINK_SECRET/TTL, SHOP_*)
+- [x] `LICENSE` (MIT)
+- [x] README commands verified from a fresh clone (200 pytest pass; app imports with requirements.txt only)
+- [x] Docs match the code (MEMORY.md → v0.9; README config/tech-stack/status/roadmap aligned; docs moved under docs/)
+- [ ] Repo stays public until results (or Round 3 end if shortlisted) — keep it up
 
 ### 7B. Pitch deck (PDF, max 30 pages, 10 MB, only text is read)
 - [ ] Research and cite: number of kirana stores and micro-merchants, competitor facts, provider pricing
