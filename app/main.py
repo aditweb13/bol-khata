@@ -17,6 +17,7 @@ from collections import defaultdict
 
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import JSONResponse, HTMLResponse
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, ValidationError
 from datetime import datetime, timezone, timedelta
@@ -33,6 +34,15 @@ from metrics import incr as _incr_metric, _today_str as _metrics_today_str
 
 
 app = FastAPI()
+
+# CORS - allow all origins for now (adjust for production)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 # ---------- Database ----------
 DB_PATH = os.getenv("DB_PATH", "/data/khata.db")
@@ -571,6 +581,12 @@ async def status():
     stt = "sarvam" if os.getenv("SARVAM_API_KEY") else "browser (key not set)"
     parser = "llm" if os.getenv("LLM_API_KEY") else "rules (key not set)"
     return {"stt": stt, "parser": parser}
+
+
+@app.get("/health")
+async def health():
+    """Health check endpoint for Render."""
+    return {"status": "ok", "service": "bol-khata"}
 
 
 # ---------- Phase 3B: Sarvam Speech ----------

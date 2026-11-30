@@ -1,0 +1,53 @@
+services:
+  # Web Service - FastAPI Backend
+  - type: web
+    name: bol-khata-api
+    runtime: docker
+    dockerfilePath: ./app/Dockerfile
+    region: oregon
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: DB_PATH
+        value: /data/khata.db
+      - key: PYTHONUNBUFFERED
+        value: "1"
+      - key: SARVAM_API_KEY
+        sync: false
+      - key: LLM_API_KEY
+        sync: false
+      - key: LLM_BASE_URL
+        sync: false
+      - key: LLM_MODEL
+        sync: false
+      - key: PUBLIC_BASE_URL
+        sync: false
+      - key: PAY_LINK_SECRET
+        sync: false
+      - key: PAY_LINK_TTL_S
+        sync: false
+      - key: SHOP_NAME
+        sync: false
+      - key: SHOP_UPI_ID
+        sync: false
+      - key: SHOP_REMINDER_LANG
+        sync: false
+      - key: OPS_ENABLED
+        value: "0"
+      - key: RATE_LIMIT_PER_MIN
+        value: "60"
+      - key: TRUST_PROXY
+        value: "1"
+      - key: COLLECT_METRICS
+        value: "1"
+    # Persistent disk for SQLite database
+    disk:
+      name: khata-data
+      mountPath: /data
+      sizeGB: 1
+
+  # Static Site - Frontend (served from the same container, but we can also serve separately)
+  # For now, the frontend is served by the FastAPI app via StaticFiles
+  # If you want a separate static site on Render, uncomment below and adjust
+
+databases: []
