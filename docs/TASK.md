@@ -186,7 +186,7 @@ Start 7B early; it runs in parallel with development.
 - [x] Business model — slide 12 (free/paid/distributor tiers with prices)
 - [x] Built versus roadmap, honestly — slide 13 (side-by-side table)
 - [x] Key points in text, not only in images — deck is text-heavy; every table is extractable text
-- [x] Export PDF; check size and page count — 15 pages, 0.03 MB (well under 30/10 MB)
+- [x] Export PDF; check size and page count — 24 pages, 0.05 MB (well under 30/10 MB)
 
 ### 7C. Demo video (max 3 minutes, YouTube public or unlisted)
 | Time | Segment | Checklist |
