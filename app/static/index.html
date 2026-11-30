@@ -1,0 +1,982 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bol Khata</title>
+<style>
+:root {
+  --paper: #FBF6E6;
+  --ink: #1D2B2A;
+  --line: #D9CFAE;
+  --hi: #0E6B5C;
+  --warn: #B4412A;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #16201F;
+    --ink: #F3ECD3;
+    --line: #33423F;
+    --hi: #4CC2A8;
+    --warn: #F08A70;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font: 18px/1.45 "Noto Sans", "Noto Sans Devanagari", system-ui, sans-serif;
+  color: var(--ink);
+  /* ledger paper: faint ruled lines */
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--paper) 0,
+    var(--paper) 31px,
+    var(--line) 31px,
+    var(--line) 33px
+  );
+}
+.card {
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+}
+button, select, a { font-family: inherit; }
+:focus-visible { outline: 4px solid var(--hi); outline-offset: 2px; }
+
+.wrap { max-width: 520px; margin: 0 auto; padding: 16px; }
+
+/* Header */
+header {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; padding: 8px 0;
+}
+.wordmark { font-family: Georgia, serif; font-weight: bold; font-size: 26px; }
+#lang {
+  border: 2px solid var(--ink); border-radius: 10px;
+  padding: 8px; background: var(--paper); color: var(--ink);
+}
+
+/* Mic */
+.mic-area { text-align: center; margin: 24px 0; }
+#mic {
+  width: 60%; max-width: 240px; aspect-ratio: 1;
+  border-radius: 50%;
+  border: 2px solid var(--hi);
+  background: var(--hi); color: #fff;
+  font-size: 20px; font-weight: bold;
+  cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+}
+#mic .glyph { font-size: 40px; line-height: 1; }
+#mic.listening {
+  background: var(--warn); border-color: var(--warn);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #mic.listening { animation: none; }
+}
+
+/* Spoken text line */
+#say {
+  min-height: 54px;
+  margin: 16px 0;
+  padding: 12px 16px;
+  text-align: center;
+  font-weight: bold;
+  display: flex; align-items: center; justify-content: center;
+}
+#say.hint { font-weight: normal; opacity: 0.8; font-size: 1em; }
+#say.err { color: var(--warn); }
+
+/* Confirm card */
+#confirm { padding: 16px; margin: 16px 0; display: none; }
+#confirm.show { display: block; }
+#confirm .row1 { display: flex; align-items: baseline; gap: 12px; }
+#confirm .name { font-weight: bold; font-size: 22px; }
+#confirm .amt { font-size: 22px; font-weight: bold; }
+#confirm .kind { font-size: 20px; }
+#confirm .items { font-size: 0.8em; opacity: 0.8; margin-top: 4px; }
+#confirm .btns { display: flex; gap: 12px; margin-top: 16px; }
+#confirm .btns button {
+  flex: 1; padding: 12px;
+  border: 2px solid var(--ink); border-radius: 10px;
+  font-size: 20px; font-weight: bold;
+  background: var(--paper); color: var(--ink); cursor: pointer;
+}
+#confirm #yesBtn { background: var(--hi); color: #fff; border-color: var(--hi); }
+
+/* Baaki */
+#ledgerCard { padding: 12px 16px; margin: 16px 0; }
+#ledgerCard h2 { margin: 4px 0 8px; font-size: 20px; }
+.ledger-row {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 0; border-top: 1px solid var(--line);
+}
+.ledger-row .name { flex: 1; }
+.ledger-row .bal { font-weight: bold; }
+.ledger-row a {
+  font-weight: bold; color: var(--hi);
+  padding: 4px 8px; border-radius: 6px;
+  min-height: 44px; display: inline-flex; align-items: center;
+}
+#ledgerEmpty { opacity: 0.8; padding: 8px 0; }
+
+/* Status */
+#status { font-size: 0.8em; opacity: 0.8; margin-top: 8px; }
+#examples { font-size: 0.8em; opacity: 0.8; margin: 8px 0 48px; }
+
+/* Bottom nav + views */
+nav#bottomNav {
+  position: sticky; bottom: 0; display: flex; gap: 4px;
+  background: var(--paper); border-top: 2px solid var(--ink);
+  padding: 6px;
+}
+nav#bottomNav a {
+  flex: 1; text-align: center; text-decoration: none;
+  color: var(--ink); font-weight: bold; font-size: 16px;
+  padding: 10px 4px; min-height: 48px; display: flex; align-items: center; justify-content: center;
+  border-radius: 8px;
+}
+nav#bottomNav a.active { background: var(--hi); color: #fff; }
+.view { display: none; }
+.view.show { display: block; }
+
+/* Collect (Wasooli) */
+.cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 16px 0; }
+.cards .card { padding: 12px; }
+.cards .lbl { font-size: 0.75em; opacity: 0.8; }
+.cards .num { font-size: 24px; font-weight: bold; font-family: Georgia, serif; }
+#collectList .c-row {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 4px; border-top: 1px solid var(--line); flex-wrap: wrap;
+}
+.c-row .cname { flex: 1; font-weight: bold; }
+.c-row .chip {
+  font-size: 0.75em; font-weight: bold; padding: 2px 8px;
+  border: 1.5px solid var(--ink); border-radius: 12px;
+}
+.c-row .chip.old { color: var(--warn); border-color: var(--warn); }
+.c-row .badge { font-size: 0.75em; font-style: italic; }
+.c-row button {
+  padding: 8px 12px; min-height: 44px;
+  border: 2px solid var(--ink); border-radius: 8px;
+  font-size: 15px; font-weight: bold; cursor: pointer;
+  background: var(--paper); color: var(--ink);
+}
+.c-row button.act { background: var(--hi); color: #fff; border-color: var(--hi); }
+
+/* Sheets (reminder / promise) */
+.sheet {
+  position: fixed; inset: auto 0 0 0; z-index: 50;
+  background: var(--paper); border-top: 3px solid var(--ink);
+  padding: 16px; max-height: 80vh; overflow: auto;
+  display: none;
+}
+.sheet.show { display: block; }
+.sheet h3 { margin: 0 0 8px; font-family: Georgia, serif; }
+.sheet .msg {
+  border: 2px solid var(--line); border-radius: 8px;
+  padding: 12px; margin: 8px 0; white-space: pre-wrap; font-size: 15px;
+}
+.sheet .row { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+.sheet select, .sheet input {
+  border: 2px solid var(--ink); border-radius: 8px;
+  padding: 8px; font-size: 16px; background: var(--paper); color: var(--ink);
+  font-family: inherit;
+}
+.sheet button {
+  padding: 10px 14px; min-height: 48px;
+  border: 2px solid var(--ink); border-radius: 8px;
+  font-size: 16px; font-weight: bold; cursor: pointer;
+  background: var(--paper); color: var(--ink);
+}
+.sheet button.act { background: var(--hi); color: #fff; border-color: var(--hi); }
+.sheet button.danger { color: var(--warn); border-color: var(--warn); }
+.chipbtn {
+  padding: 8px 14px; min-height: 44px;
+  border: 2px solid var(--ink); border-radius: 20px;
+  font-size: 15px; cursor: pointer; background: var(--paper); color: var(--ink);
+}
+.chipbtn.sel { background: var(--hi); color: #fff; border-color: var(--hi); }
+
+/* Settings */
+#settingsForm { padding: 16px; margin: 16px 0; }
+#settingsForm label { display: block; font-weight: bold; margin: 10px 0 4px; font-size: 15px; }
+#settingsForm input, #settingsForm select {
+  width: 100%; border: 2px solid var(--ink); border-radius: 8px;
+  padding: 10px; font-size: 16px; background: var(--paper); color: var(--ink);
+  font-family: inherit;
+}
+#settingsForm .locked { font-size: 0.75em; opacity: 0.8; }
+#settingsForm button {
+  margin-top: 12px; padding: 12px 20px; min-height: 48px;
+  border: 2px solid var(--hi); background: var(--hi); color: #fff;
+  border-radius: 8px; font-size: 17px; font-weight: bold; cursor: pointer;
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="wordmark">Bol Khata</div>
+    <select id="lang" aria-label="Select language">
+      <option value="hi-IN">हिन्दी</option>
+      <option value="kn-IN">ಕನ್ನಡ</option>
+      <option value="ta-IN">தமிழ்</option>
+      <option value="en-IN">English</option>
+    </select>
+  </header>
+
+  <div id="entry" class="view">
+  <div class="mic-area">
+    <button id="mic" aria-label="Tap and speak">
+      <span class="glyph" aria-hidden="true">🎙</span>
+      <span id="micLabel">Tap and speak</span>
+    </button>
+  </div>
+
+  <div id="say" class="card hint" aria-live="polite">Say: “Ramesh ne do sau rupaye udhaar liye”</div>
+
+  <div id="confirm" class="card">
+    <div class="row1">
+      <span class="name" id="cName"></span>
+      <span class="amt" id="cAmt"></span>
+      <span class="kind" id="cKind"></span>
+    </div>
+    <div class="items" id="cItems"></div>
+    <div class="btns">
+      <button id="yesBtn" aria-label="Haan, save entry">Haan</button>
+      <button id="noBtn" aria-label="Nahi, cancel entry">Nahi</button>
+    </div>
+  </div>
+
+  <div id="ledgerCard" class="card">
+    <h2>Baaki</h2>
+    <div id="ledgerList"></div>
+    <div id="ledgerEmpty">No entries yet</div>
+  </div>
+  </div><!-- /#entry -->
+
+  <!-- 6.29 Wasooli view -->
+  <div id="collect" class="view">
+    <h2 style="font-family:Georgia,serif">Wasooli</h2>
+    <div class="cards">
+      <div class="card"><div class="lbl">Total baaki</div><div class="num" id="colTotal">–</div></div>
+      <div class="card"><div class="lbl">30 din se zyada</div><div class="num" id="colOld">–</div></div>
+      <div class="card"><div class="lbl">Log</div><div class="num" id="colPeople">–</div></div>
+      <div class="card"><div class="lbl">Vaade aaj</div><div class="num" id="colPromises">–</div></div>
+    </div>
+    <div style="margin:8px 0 16px">
+      <button id="colSpeak" style="padding:10px 16px;min-height:48px;border:2px solid var(--hi);background:var(--hi);color:#fff;border-radius:8px;font-size:16px;font-weight:bold;cursor:pointer">🔊 Sunao</button>
+    </div>
+    <div id="collectList"></div>
+  </div>
+
+  <!-- 6.33 Settings view -->
+  <div id="settings" class="view">
+    <h2 style="font-family:Georgia,serif">Settings</h2>
+    <div id="settingsForm" class="card">
+      <label>Dukaan ka naam <span class="locked" id="shopNameLock"></span></label>
+      <input id="setShopName" type="text" placeholder="Gopal Kirana">
+      <label>UPI ID <span class="locked" id="upiLock"></span></label>
+      <input id="setUpi" type="text" placeholder="naam@bank">
+      <label>Reminder language</label>
+      <select id="setLang">
+        <option value="hi">Hindi</option><option value="en">English</option>
+        <option value="kn">Kannada</option><option value="ta">Tamil</option>
+      </select>
+      <button id="setSave">Save settings</button>
+      <div id="setMsg" aria-live="polite" style="font-size:0.85em;margin-top:8px"></div>
+    </div>
+  </div>
+
+  <nav id="bottomNav" aria-label="Main">
+    <a href="#entry" data-view="entry">Kahani</a>
+    <a href="#collect" data-view="collect">Wasooli</a>
+    <a href="#settings" data-view="settings">Settings</a>
+  </nav>
+
+  <!-- 6.30 Reminder sheet -->
+  <div id="remindSheet" class="sheet" role="dialog" aria-label="Reminder">
+    <h3>Reminder — <span id="rsName"></span></h3>
+    <div class="row">
+      <select id="rsLang" aria-label="Language">
+        <option value="hi">hi</option><option value="en">en</option>
+        <option value="kn">kn</option><option value="ta">ta</option>
+      </select>
+      <button id="rsCopy" type="button">Copy</button>
+      <button id="rsWa" type="button">WhatsApp kholo</button>
+      <button id="rsPay" type="button" style="display:none">Pay link</button>
+    </div>
+    <div id="rsWarn" aria-live="polite" style="font-size:0.8em;color:var(--warn);display:none;margin:4px 0"></div>
+    <div class="msg" id="rsMsg" aria-live="polite"></div>
+    <div class="row">
+      <button id="rsClose" type="button">Band</button>
+      <button id="rsSent" class="act" type="button">Reminder bheja</button>
+    </div>
+  </div>
+
+  <!-- 6.31 Promise sheet -->
+  <div id="promiseSheet" class="sheet" role="dialog" aria-label="Vaada">
+    <h3>Vaada — <span id="psName"></span></h3>
+    <div class="row" id="psChips">
+      <button class="chipbtn" type="button" data-off="0">Aaj</button>
+      <button class="chipbtn" type="button" data-off="1">Kal</button>
+      <button class="chipbtn" type="button" data-off="2">Parso</button>
+      <button class="chipbtn" type="button" data-off="7">Is hafte</button>
+    </div>
+    <div class="row">
+      <input id="psDate" type="date" aria-label="Vaada din">
+      <input id="psAmt" type="number" min="1" step="1" style="width:110px" aria-label="Rakam">
+    </div>
+    <div class="row">
+      <button id="psMic" type="button">🎙 Bolo</button>
+      <button id="psSave" class="act" type="button">Vaada karo</button>
+      <button id="psClose" type="button">Band</button>
+    </div>
+    <div id="psMsg" aria-live="polite" style="font-size:0.85em;margin-top:8px"></div>
+  </div>
+
+  <!-- 6.32 Statement sheet -->
+  <div id="stmtSheet" class="sheet" role="dialog" aria-label="Statement">
+    <h3>Statement — <span id="stName"></span></h3>
+    <div id="stLots"></div>
+    <div id="stPromise" style="font-size:0.85em;margin:8px 0;opacity:0.85"></div>
+    <div class="row">
+      <button id="stClose" type="button">Band</button>
+    </div>
+  </div>
+
+  <div id="status">Loading status…</div>
+  <div id="examples">
+    Try: “Ramesh ne do sau rupaye udhaar liye” · “Ramesh ne sau rupaye diye” · “Ramesh ka kitna baaki hai” · “aaj ka total kitna hua”
+  </div>
+</div>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const sayEl = $("say");
+// 2.6: confirm word lists live in one place. The Python mirror is in
+// app/tests/test_yesno.py (keeps the two in sync without Node).
+const YES_WORDS = ["haan","ha","sahi","theek","yes","correct",
+  "हाँ","हां","ठीक","सही","जी",
+  "ಹೌದು","ಸರಿ",
+  "ஆம்","சரி"];
+const NO_WORDS = ["nahi","nahin","no","galat",
+  "नहीं","नही","गलत","ना",
+  "ಇಲ್ಲ","ಬೇಡ","ತಪ್ಪು",
+  "இல்லை","வேண்டாம்","தவறு"];
+const yesSet = new Set(YES_WORDS), noSet = new Set(NO_WORDS);
+// Whole-token match only (no substring matching, so "no" never fires inside
+// "nooru"/"nag", and "ना" never inside another word).
+function hasYes(text) { return text.toLowerCase().split(/\s+/).some(w => yesSet.has(w)); }
+function hasNo(text)  { return text.toLowerCase().split(/\s+/).some(w => noSet.has(w)); }
+let pending = null;
+let listeningForConfirm = false;
+
+// JS numbers print without a spurious ".0": 200 -> "200", 250.5 -> "250.5"
+function fmtNum(n) {
+  return String(Number(n));
+}
+
+function say(text, cls) {
+  sayEl.textContent = text;
+  sayEl.classList.remove("hint", "err");
+  if (cls) sayEl.classList.add(cls);
+  try {
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = $("lang").value;
+    speechSynthesis.speak(u);
+  } catch (e) { /* TTS optional */ }
+}
+
+function setHint() {
+  sayEl.textContent = "Say: “Ramesh ne do sau rupaye udhaar liye”";
+  sayEl.classList.add("hint");
+  sayEl.classList.remove("err");
+}
+
+function listen() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    say("Speech recognition not supported. Use Chrome.", "err");
+    return Promise.reject(new Error("unsupported"));
+  }
+  const rec = new SR();
+  rec.lang = $("lang").value;
+  rec.maxAlternatives = 1;
+  rec.continuous = false;
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    rec.onresult = (e) => {
+      if (settled) return;
+      settled = true;
+      resolve(e.results[0][0].transcript);
+    };
+    rec.onerror = (e) => {
+      if (settled) return;
+      settled = true;
+      reject(new Error(e.error || "mic error"));
+    };
+    rec.onend = () => { if (!settled) { settled = true; reject(new Error("no speech")); } };
+    rec.start();
+  });
+}
+
+async function startListening() {
+  const mic = $("mic");
+  mic.classList.add("listening");
+  $("micLabel").textContent = "Listening…";
+  try {
+    const text = await listen();
+    await handleTranscript(text);
+  } catch (err) {
+    say("Mic problem: " + (err.message || "unknown"), "err");
+  } finally {
+    mic.classList.remove("listening");
+    $("micLabel").textContent = "Tap and speak";
+  }
+}
+
+async function handleTranscript(text) {
+  say(text);
+  if (pending && listeningForConfirm) {
+    if (hasYes(text)) { savePending(); return; }
+    if (hasNo(text)) { cancelPending(); return; }
+    // Not a yes/no: stop listening, leave the card up for the buttons
+    listeningForConfirm = false;
+    return;
+  }
+  let data;
+  try {
+    const res = await fetch("/api/parse", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text, lang: $("lang").value }),
+    });
+    data = await res.json();
+    data.raw = text;  // keep the transcript for intent disambiguation (e.g. promise_query)
+  } catch (e) {
+    say("Mic problem: " + (e.message || "server error"), "err");
+    return;
+  }
+  await dispatch(data);
+}
+
+async function dispatch(data) {
+  if (data.intent === "balance") {
+    if (data.name) {
+      say(data.name + " ka " + fmtNum(data.balance || 0) + " rupaye baaki hai.");
+    } else {
+      say("Naam samajh nahi aaya.");
+    }
+    return;
+  }
+  if (data.intent === "today") {
+    say("Aaj " + fmtNum(data.credit || 0) + " rupaye udhaar aur " + fmtNum(data.paid || 0) + " rupaye jama hue.");
+    return;
+  }
+  // 6.34 collection intents
+  if (data.intent === "collect_summary") {
+    location.hash = "#collect";
+    speakSummary();
+    return;
+  }
+  if (data.intent === "remind") {
+    const key = data.name_key || (data.name ? data.name.toLowerCase() : null);
+    if (!key) { say("Kisko yaad dilana hai? Naam bataiye."); return; }
+    const rows = await fetch("/api/collect/customers?limit=100").then(r => r.json());
+    const match = rows.customers.find(c => c.name_key === key || c.name.toLowerCase() === key);
+    if (!match) { say("Naam nahi mila: " + (data.name || key)); return; }
+    openReminder(match);
+    return;
+  }
+  if (data.intent === "promise_query") {
+    // "aaj kaun dega" -> due; "kiska vaada toota" -> missed
+    const missed = /toota|tota|missed|broke/i.test(data.raw || "");
+    const when = missed ? "missed" : "due";
+    const q = await fetch("/api/promises/query?when=" + when).then(r => r.json());
+    say(q.spoken);
+    return;
+  }
+  // entry
+  if (!data.name || data.amount == null) {
+    say("Naam ya rakam samajh nahi aayi. Phir se boliye.");
+    return;
+  }
+  pending = data;
+  $("cName").textContent = data.name;
+  $("cAmt").textContent = "₹" + fmtNum(data.amount);
+  const dirWord = data.kind === "credit" ? "udhaar" : "jama";
+  $("cKind").textContent = dirWord;
+  $("cItems").textContent = data.items ? ("items: " + data.items) : "";
+  $("confirm").classList.add("show");
+  // When no credit/payment word was heard (ambiguous), say the direction very
+  // clearly so a wrong guess is caught at the confirm step.
+  const readback = data.ambiguous
+    ? data.name + ", " + fmtNum(data.amount) + " rupaye " + dirWord + " (udhaar ya jama? kisi se baaki hai ya aapne diya?) " + (data.items ? ", " + data.items : "") + ". Sahi hai?"
+    : data.name + ", " + fmtNum(data.amount) + " rupaye " + dirWord + (data.items ? ", " + data.items : "") + ". Sahi hai?";
+  say(readback);
+  listeningForConfirm = true;
+  startListening();
+}
+
+// 6.29: localized save/error strings per language (hi/en complete, kn/ta marked for review)
+function getStrings(lang) {
+  const T = {
+    "hi-IN": { save: "Entry save ho gayi.", error: "Server se baat nahi hui." },
+    "kn-IN": { save: "Entry save aagide.", error: "Server na saadhige." },  // needs native-speaker review
+    "ta-IN": { save: "Entry save aagitta.", error: "Server ku vachi." },  // needs native-speaker review
+    "en-IN": { save: "Entry saved.", error: "Couldn't reach the server." },
+  };
+  return T[lang] || T["hi-IN"];
+}
+
+async function savePending() {
+  if (!pending) return;
+  listeningForConfirm = false;
+  const p = pending;
+  const clientId = crypto.randomUUID();
+
+  try {
+    const res = await fetch("/api/entries", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: p.name, kind: p.kind, amount: p.amount, items: p.items || null, clientId }),
+    });
+
+    if (!res.ok) {
+      throw new Error('Save failed');
+    }
+  } catch (e) {
+    // Offline or save failed - queue for later sync
+    await queueOfflineEntry({ ...p, clientId });
+    const s = getStrings($("lang").value);
+    say(s.error + " Saved offline, will sync later.", "err");
+    return;
+  }
+
+  pending = null;
+  $("confirm").classList.remove("show");
+  const s = getStrings($("lang").value);
+  say(s.save);
+  refreshLedger();
+}
+
+// Queue entry for offline sync
+async function queueOfflineEntry(entry) {
+  if (!('indexedDB' in window)) return;
+
+  const db = await openOfflineDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('pendingEntries', 'readwrite');
+    const store = tx.objectStore('pendingEntries');
+    const request = store.add({ ...entry, timestamp: Date.now() });
+    request.onsuccess = () => resolve();
+    request.onerror = () => reject(request.error);
+  });
+}
+
+// Open IndexedDB for offline queue
+function openOfflineDB() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open('BolKhataDB', 1);
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => resolve(request.result);
+    request.onupgradeneeded = (event) => {
+      const db = event.target.result;
+      if (!db.objectStoreNames.contains('pendingEntries')) {
+        const store = db.createObjectStore('pendingEntries', { keyPath: 'id', autoIncrement: true });
+        store.createIndex('clientId', 'clientId', { unique: true });
+        store.createIndex('timestamp', 'timestamp');
+      }
+    };
+  });
+}
+
+// Sync pending entries when online
+async function syncPendingEntries() {
+  if (!navigator.onLine || !('indexedDB' in window)) return;
+
+  const db = await openOfflineDB();
+  const tx = db.transaction('pendingEntries', 'readonly');
+  const store = tx.objectStore('pendingEntries');
+  const entries = await new Promise((resolve, reject) => {
+    const request = store.getAll();
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+
+  for (const entry of entries) {
+    try {
+      const res = await fetch("/api/entries", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: entry.name,
+          kind: entry.kind,
+          amount: entry.amount,
+          items: entry.items || null,
+          clientId: entry.clientId,
+        }),
+      });
+
+      if (res.ok) {
+        // Delete from queue
+        const db2 = await new Promise((resolve, reject) => {
+          const req = indexedDB.open('BolKhataDB', 1);
+          request.onerror = () => reject(request.error);
+          request.onsuccess = () => resolve(request.result);
+          request.onupgradeneeded = (event) => {
+            const db = event.target.result;
+            if (!db.objectStoreNames.contains('pendingEntries')) {
+              const store = db.createObjectStore('pendingEntries', { keyPath: 'id', autoIncrement: true });
+              store.createIndex('clientId', 'clientId', { unique: true });
+            }
+          };
+        });
+        const tx2 = db2.transaction('pendingEntries', 'readwrite');
+        const store2 = tx2.objectStore('pendingEntries');
+        await new Promise((resolve, reject) => {
+          const delReq = store2.delete(entry.id);
+          delReq.onsuccess = () => resolve();
+          delReq.onerror = () => reject(delReq.error);
+        });
+      }
+    } catch (e) {
+      console.error('Sync failed for entry:', entry.id, e);
+    }
+  }
+}
+
+// Register background sync
+if ('serviceWorker' in navigator && 'sync' in window.ServiceWorkerRegistration.prototype) {
+  window.addEventListener('online', () => {
+    navigator.serviceWorker.ready.then((reg) => reg.sync.register('sync-entries'));
+  });
+}
+
+function cancelPending() {
+  pending = null;
+  listeningForConfirm = false;
+  $("confirm").classList.remove("show");
+  say("Cancel kiya. Phir se boliye.");
+}
+
+async function refreshLedger() {
+  const data = await fetch("/api/ledger").then((r) => r.json());
+  const list = $("ledgerList");
+  const empty = $("ledgerEmpty");
+  list.replaceChildren();
+  empty.style.display = data.length ? "none" : "";
+  for (const row of data) {
+    const div = document.createElement("div");
+    div.className = "ledger-row";
+    const name = document.createElement("span");
+    name.className = "name";
+    name.textContent = row.name;
+    const bal = document.createElement("span");
+    bal.className = "bal";
+    bal.textContent = "₹" + fmtNum(row.balance);
+    div.append(name, bal);
+    list.append(div);
+  }
+}
+
+// ---------- 6.29-6.33 Views, Wasooli, Reminder/Promise sheets, Settings ----------
+function showView(name) {
+  document.querySelectorAll(".view").forEach(v => v.classList.toggle("show", v.id === name));
+  document.querySelectorAll("#bottomNav a").forEach(a => a.classList.toggle("active", a.dataset.view === name));
+  if (name === "collect") refreshCollect();
+  if (name === "settings") refreshSettings();
+}
+function route() { showView((location.hash || "#entry").slice(1)); }
+window.addEventListener("hashchange", route);
+
+async function refreshCollect() {
+  const s = await fetch("/api/collect/summary").then(r => r.json());
+  const inr = p => "₹" + fmtNum(p / 100);
+  $("colTotal").textContent = inr(s.outstanding_paise);
+  $("colOld").textContent = inr(s.buckets.b31_plus);
+  $("colPeople").textContent = String(s.customer_count);
+  $("colPromises").textContent = String(s.promises_due_today);
+  const list = $("collectList");
+  list.replaceChildren();
+  if (!s.customer_count) {
+    list.textContent = "Koi baaki nahi. Sab jama.";
+    return;
+  }
+  const rows = await fetch("/api/collect/customers?limit=50").then(r => r.json());
+  for (const c of rows.customers) {
+    const row = document.createElement("div");
+    row.className = "c-row";
+    row.innerHTML =
+      '<span class="cname"></span><span class="bal"></span>' +
+      '<span class="chip' + (c.oldest_days > 30 ? ' old' : '') + '"></span>' +
+      '<span class="badge"></span>' +
+      '<button class="remind" type="button">Remind</button>' +
+      '<button class="vaada" type="button">Vaada</button>';
+    row.querySelector(".cname").textContent = c.name;
+    row.querySelector(".bal").textContent = inr(c.total_paise);
+    row.querySelector(".chip").textContent = c.oldest_days + " din";
+    const badge = row.querySelector(".badge");
+    if (c.promise) {
+      const lbl = { due_today: "Aaj", missed: "Toota", upcoming: "Vaada: " + c.promise.date }[c.promise.status] || c.promise.status;
+      badge.textContent = lbl;
+      badge.style.color = c.promise.status === "missed" ? "var(--warn)" : "";
+    }
+    row.querySelector(".remind").onclick = () => openReminder(c);
+    row.querySelector(".vaada").onclick = () => openPromise(c);
+    row.querySelector(".cname").onclick = () => openStatement(c);
+    row.querySelector(".cname").style.cursor = "pointer";
+    row.querySelector(".cname").title = "Hisab dekho";
+    list.append(row);
+  }
+}
+
+// 6.35 spoken collection summary: <=4 sentences, hi
+function speakSummary() {
+  fetch("/api/collect/summary").then(r => r.json()).then(s => {
+    const rs = n => fmtNum(n / 100) + " rupaye";
+    const parts = [];
+    parts.push("Total baaki " + rs(s.outstanding_paise) + ", " + s.customer_count + " logon se.");
+    if (s.buckets.b31_plus > 0) parts.push("Isme se " + rs(s.buckets.b31_plus) + " ke 30 din se zyada purane hain.");
+    if (s.top_debtors.length) {
+      const t = s.top_debtors[0];
+      parts.push("Sabse purana baaki: " + t.name + ", " + rs(t.total_paise) + ", " + t.oldest_days + " din se.");
+    }
+    if (s.promises_due_today) parts.push("Aaj " + s.promises_due_today + " vaade poore hone hain.");
+    say(parts.slice(0, 4).join(" "));
+  });
+}
+
+// 6.32 per-customer statement: ageing lots + open promise
+async function openStatement(c) {
+  const a = await fetch("/api/customers/" + encodeURIComponent(c.name_key) + "/ageing").then(r => r.json());
+  const p = await fetch("/api/promises?name_key=" + encodeURIComponent(c.name_key)).then(r => r.json()).catch(() => ({promises: []}));
+  $("stName").textContent = c.name;
+  const lots = $("stLots");
+  lots.replaceChildren();
+  if (!a.lots.length) {
+    lots.textContent = a.advance_paise > 0
+      ? "Koi baaki nahi. Aage diya: ₹" + fmtNum(a.advance_paise / 100)
+      : "Sab jama.";
+  } else {
+    for (const l of a.lots) {
+      const div = document.createElement("div");
+      div.className = "c-row";
+      div.style.cssText = "border-top:1px solid var(--line)";
+      div.innerHTML = "<span></span><span></span>";
+      div.children[0].textContent = l.date + " se " + l.days_old + " din";
+      div.children[1].textContent = "₹" + fmtNum(l.amount_paise / 100);
+      div.children[1].style.fontWeight = "bold";
+      lots.append(div);
+    }
+  }
+  const openP = (p.promises || []).find(x => x.status === "upcoming" || x.status === "due_today");
+  $("stPromise").textContent = openP
+    ? "Vaada: " + openP.promised_on + " ko ₹" + fmtNum(openP.amount_paise / 100) + " (" + openP.status + ")"
+    : "";
+  $("stmtSheet").classList.add("show");
+}
+$("colSpeak").addEventListener("click", speakSummary);
+document.addEventListener("click", e => { if (e.target.id === "stClose") $("stmtSheet").classList.remove("show"); });
+
+let activeCustomer = null; // {name, name_key, balance_paise, phone}
+async function openReminder(c) {
+  activeCustomer = c;
+  await refreshReminder();
+  $("remindSheet").classList.add("show");
+}
+async function refreshReminder() {
+  if (!activeCustomer) return;
+  const d = await fetch("/api/customers/" + encodeURIComponent(activeCustomer.name_key) + "/reminder-link", {
+    method: "POST", headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({ lang: $("rsLang").value || "hi" }),
+  }).then(r => r.json());
+  activeCustomer.msg = d.message;
+  activeCustomer.upiLink = d.upi_link;
+  activeCustomer.waUrl = d.whatsapp_url;
+  activeCustomer.payUrl = d.pay_url;
+  $("rsName").textContent = activeCustomer.name;
+  $("rsMsg").textContent = d.message;
+  $("rsWarn").style.display = d.warn_recent ? "" : "none";
+  if (d.warn_recent) $("rsWarn").textContent = "⚠ " + (d.recent_note || "Pichhla reminder haal ke 2 din mein hua tha.");
+  $("rsPay").style.display = d.pay_url ? "" : "none";
+}
+$("rsLang").addEventListener("change", refreshReminder);
+function openPromise(c) {
+  activeCustomer = c;
+  $("psName").textContent = c.name;
+  const d = new Date();
+  $("psDate").value = d.toISOString().slice(0, 10);
+  $("psAmt").value = Math.round(c.total_paise / 100);
+  $("psMsg").textContent = "";
+  $("promiseSheet").classList.add("show");
+}
+function closeSheets() {
+  $("remindSheet").classList.remove("show");
+  $("promiseSheet").classList.remove("show");
+  $("stmtSheet").classList.remove("show");
+}
+
+document.addEventListener("click", async e => {
+  if (e.target.id === "rsCopy") {
+    try { await navigator.clipboard.writeText(activeCustomer.msg); $("rsMsg").textContent = activeCustomer.msg + " (copied)"; } catch (_) {}
+  }
+  if (e.target.id === "rsWa") {
+    if (activeCustomer.waUrl) window.open(activeCustomer.waUrl, "_blank", "noopener");
+    else {
+      // No phone on record: deep-link with the UPI link as the note
+      const note = activeCustomer.msg + (activeCustomer.upiLink ? "\n" + activeCustomer.upiLink : "");
+      window.open("https://wa.me/?text=" + encodeURIComponent(note), "_blank", "noopener");
+    }
+    fetch("/api/customers/" + encodeURIComponent(activeCustomer.name_key) + "/reminders", { method: "POST" }).catch(() => {});
+  }
+  if (e.target.id === "rsPay" && activeCustomer.payUrl) {
+    window.open(activeCustomer.payUrl, "_blank", "noopener");
+  }
+  if (e.target.id === "rsClose" || e.target.id === "psClose") closeSheets();
+  if (e.target.id === "rsSent") {
+    fetch("/api/customers/" + encodeURIComponent(activeCustomer.name_key) + "/reminders", { method: "POST" }).catch(() => {});
+    closeSheets();
+  }
+  if (e.target.classList.contains("chipbtn") && e.target.closest("#psChips")) {
+    document.querySelectorAll("#psChips .chipbtn").forEach(b => b.classList.remove("sel"));
+    e.target.classList.add("sel");
+    const d = new Date();
+    d.setDate(d.getDate() + Number(e.target.dataset.off));
+    $("psDate").value = d.toISOString().slice(0, 10);
+  }
+  if (e.target.id === "psSave") {
+    const body = {
+      name_key: activeCustomer.name_key,
+      promised_on: $("psDate").value,
+      amount_paise: Number($("psAmt").value) > 0 ? Number($("psAmt").value) * 100 : null,
+      source: "manual",
+    };
+    const r = await fetch("/api/promises", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(body) });
+    const j = await r.json();
+    $("psMsg").textContent = r.ok
+      ? "Vaada kiya: " + activeCustomer.name + ", " + $("psDate").value + " ko ₹" + fmtNum(j.amount_paise / 100) + "."
+      : (j.detail || "Save nahi hua");
+    if (r.ok) { closeSheets(); refreshCollect(); }
+  }
+  if (e.target.id === "psMic") {
+    // 6.36 voice: "Ramesh kal paanch sau dega" -> parse promise date + amount
+    const text = await listen().catch(() => null);
+    if (!text) return;
+    say(text);
+    const r = await fetch("/api/promises/parse", {
+      method: "POST", headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({ name: activeCustomer.name, text, lang: $("lang").value }),
+    }).then(x => x.json()).catch(() => ({}));
+    if (r && r.date) { $("psDate").value = r.date; if (r.amount_paise) $("psAmt").value = r.amount_paise / 100; }
+    if (r && r.read_back) $("psMsg").textContent = activeCustomer.name + ", " + r.read_back + " ko dega. Sahi hai?";
+  }
+});
+
+async function refreshSettings() {
+  const s = await fetch("/api/settings/shop").then(r => r.json());
+  $("setShopName").value = s.shop_name.value || "";
+  $("setShopName").disabled = !!s.shop_name.read_only;
+  $("shopNameLock").textContent = s.shop_name.read_only ? "(env se aaya hai)" : "";
+  $("setUpi").value = s.upi_id.value || "";
+  $("setUpi").disabled = !!s.upi_id.read_only;
+  $("upiLock").textContent = s.upi_id.read_only ? "(env se aaya hai)" : "";
+  $("setLang").value = s.reminder_lang.value || "hi";
+  $("setMsg").textContent = "";
+}
+$("setSave").addEventListener("click", async () => {
+  const body = {};
+  if (!$("setShopName").disabled) body.shop_name = $("setShopName").value;
+  if (!$("setUpi").disabled) body.upi_id = $("setUpi").value;
+  body.reminder_lang = $("setLang").value;
+  const r = await fetch("/api/settings/shop", { method: "PUT", headers: {"Content-Type":"application/json"}, body: JSON.stringify(body) });
+  const j = await r.json();
+  if (r.ok && j.upi_changed) {
+    $("setMsg").textContent = "Saved. Naya UPI ab reminders aur pay links mein lagta hai.";
+    $("setMsg").style.color = "var(--warn)";
+  } else if (r.ok) {
+    $("setMsg").textContent = "Saved."; $("setMsg").style.color = "";
+  } else {
+    $("setMsg").textContent = j.detail || "Save nahi hua"; $("setMsg").style.color = "var(--warn)";
+    if (r.status === 409) refreshSettings();
+  }
+});
+
+$("yesBtn").addEventListener("click", savePending);
+
+async function refreshStatus() {
+  try {
+    const s = await fetch("/api/status").then((r) => r.json());
+    $("status").textContent = "STT: " + s.stt + " · Parser: " + s.parser;
+  } catch (e) {
+    $("status").textContent = "Status unavailable";
+  }
+}
+
+$("mic").addEventListener("click", () => {
+  if (pending) return; // a card is up: use the Haan / Nahi buttons
+  startListening();
+});
+$("yesBtn").addEventListener("click", savePending);
+$("noBtn").addEventListener("click", cancelPending);
+
+route();
+refreshStatus();
+refreshLedger();
+
+// Service Worker registration
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/static/sw.js')
+    .then((reg) => {
+      console.log('Service Worker registered:', reg.scope);
+      // Listen for controller change (new SW activated)
+      let refreshing = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (refreshing) return;
+        refreshing = true;
+        window.location.reload();
+      });
+    })
+    .catch((err) => console.log('Service Worker registration failed:', err));
+}
+
+// Offline detection
+window.addEventListener('online', () => {
+  document.body.classList.remove('offline');
+  const banner = document.getElementById('offlineBanner');
+  if (banner) banner.remove();
+  // Trigger background sync
+  if ('serviceWorker' in navigator && 'sync' in window.ServiceWorkerRegistration.prototype) {
+    navigator.serviceWorker.ready.then((reg) => reg.sync.register('sync-entries'));
+  }
+});
+
+window.addEventListener('offline', () => {
+  document.body.classList.add('offline');
+  if (!document.getElementById('offlineBanner')) {
+    const banner = document.createElement('div');
+    banner.id = 'offlineBanner';
+    banner.style.cssText = 'position:fixed;top:0;left:0;right:0;background:var(--warn);color:#fff;padding:8px;text-align:center;z-index:1000;font-size:14px;';
+    banner.innerHTML = '🔴 Offline mode - Changes will sync when online';
+    document.body.prepend(banner);
+  }
+});
+
+// Check initial online status
+if (!navigator.onLine) {
+  window.dispatchEvent(new Event('offline'));
+}
+
+refreshStatus();
+refreshLedger();
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+# secrets & local config
+.env
+
+# caches and build artefacts
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+
+# databases (any layout, incl. the local .dbs typo)
+*.db
+*.dbs
+data/
+
+# local dev tooling / data — never in the public repo
+ui-ux-pro-max-skill/

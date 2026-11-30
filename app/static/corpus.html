@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bol Khata — Corpus Capture (dev)</title>
+<style>
+:root { --paper:#FBF6E6; --ink:#1D2B2A; --line:#D9CFAE; --hi:#0E6B5C; }
+@media (prefers-color-scheme: dark){:root{--paper:#16201F;--ink:#F3ECD3;--line:#33423F;--hi:#4CC2A8;}}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.4 system-ui;background:var(--paper);color:var(--ink);padding:16px;max-width:520px;margin:0 auto}
+h1{font-size:20px}
+label{display:block;margin:10px 0 4px;font-weight:bold}
+select,input{width:100%;padding:8px;border:2px solid var(--ink);border-radius:8px;background:var(--paper);color:var(--ink);font-size:16px}
+textarea{font:13px/1.4 monospace;width:100%;min-height:60px}
+button{padding:10px 16px;font-size:16px;font-weight:bold;border:2px solid var(--hi);background:var(--hi);color:#fff;border-radius:8px;cursor:pointer}
+.row{display:flex;gap:8px}
+.card{border:2px solid var(--ink);border-radius:8px;padding:10px;margin:10px 0}
+.small{font-size:0.8em;opacity:.8}
+.warn{color:#B4412A;font-weight:bold}
+pre{white-space:pre-wrap;word-break:break-word;font-size:0.85em}
+</style>
+</head>
+<body>
+<h1>Corpus Capture — developer only</h1>
+<p class="small">Not linked from the main screen. Records a transcript per line, lets you enter the expected parse, and downloads a JSONL corpus for scoring. This page does NOT post entries.</p>
+
+<div class="card">
+  <label for="lang">Language</label>
+  <select id="lang">
+    <option value="en-IN">English (India) — returns Roman</option>
+    <option value="hi-IN">हिन्दी — returns Devanagari</option>
+    <option value="kn-IN">ಕನ್ನಡ — returns Kannada</option>
+    <option value="ta-IN">தமிழ் — returns Tamil</option>
+  </select>
+</div>
+
+<div class="card">
+  <label for="expectedIntent">Expected intent</label>
+  <select id="expectedIntent"><option>entry</option><option>balance</option><option>today</option></select>
+  <div class="row">
+    <div style="flex:1"><label for="expectedName">name</label><input id="expectedName"></div>
+    <div style="flex:1"><label for="expectedKind">kind</label><select id="expectedKind"><option>credit</option><option>payment</option></select></div>
+    <div style="flex:1"><label for="expectedAmount">amount</label><input id="expectedAmount"></div>
+  </div>
+  <label for="expectedItems">items</label><input id="expectedItems">
+  <label for="notes">notes</label><input id="notes" placeholder="noisy-room, accent, speaker id…">
+</div>
+
+<div class="card">
+  <button id="rec">Tap and speak</button>
+  <p id="msg" class="small"></p>
+  <label>Raw transcript (exactly as Chrome returned it)</label>
+  <pre id="transcript">—</pre>
+  <label>Alternatives + confidence (if available)</label>
+  <pre id="alts">—</pre>
+</div>
+
+<div class="card">
+  <button id="add">Add this line to the corpus</button>
+  <p class="small" id="count">0 lines captured this session</p>
+  <button id="dl" style="background:#1D2B2A;border-color:#1D2B2A">Download JSONL</button>
+  <button id="cls" style="background:transparent;color:var(--ink);border-color:var(--ink)">Clear</button>
+</div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+let lines = JSON.parse(localStorage.getItem("bol_khata_corpus") || "[]");
+$("count").textContent = lines.length + " lines captured this session";
+
+$("rec").addEventListener("click", startRec);
+function startRec() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { $("msg").textContent = "Speech recognition not supported. Use Chrome."; $("msg").className = "small warn"; return; }
+  const rec = new SR();
+  rec.lang = $("lang").value;
+  rec.maxAlternatives = 5;      // capture more than the default 1
+  rec.continuous = false;
+  $("msg").textContent = "Listening…"; $("msg").className = "small";
+  rec.onresult = e => {
+    const alts = [];
+    for (let i = 0; i < e.results[0].length; i++) {
+      alts.push({ transcript: e.results[0][i].transcript, confidence: e.results[0][i].confidence ?? null });
+    }
+    $("transcript").textContent = alts[0].transcript;
+    $("alts").textContent = JSON.stringify(alts, null, 2);
+    $("msg").textContent = "Got it. Add it below or record again.";
+  };
+  rec.onerror = e => { $("msg").textContent = "Mic problem: " + e.error; $("msg").className = "small warn"; };
+  rec.onend = () => {};
+  rec.start();
+}
+
+$("add").addEventListener("click", () => {
+  const t = $("transcript").textContent;
+  if (!t || t === "—") { $("msg").textContent = "Record a transcript first."; $("msg").className = "small warn"; return; }
+  const expected = {
+    intent: $("expectedIntent").value,
+    name: $("expectedName").value.trim() || null,
+    kind: $("expectedKind").value,
+    amount: $("expectedAmount").value.trim() === "" ? null : Number($("expectedAmount").value),
+    items: $("expectedItems").value.trim() || null
+  };
+  lines.push({
+    id: "line-" + lines.length,
+    lang: $("lang").value,
+    source: "chrome",
+    transcript: t,
+    expected,
+    notes: $("notes").value.trim() || null
+  });
+  localStorage.setItem("bol_khata_corpus", JSON.stringify(lines));
+  $("count").textContent = lines.length + " lines captured this session";
+  $("transcript").textContent = "—"; $("alts").textContent = "—";
+  $("expectedName").value = ""; $("expectedAmount").value = ""; $("expectedItems").value = ""; $("notes").value = "";
+  $("msg").textContent = "Added. " + lines.length + " total."; $("msg").className = "small";
+});
+
+$("dl").addEventListener("click", () => {
+  const blob = new Blob([lines.map(l => JSON.stringify(l)).join("\n") + "\n"], { type: "application/jsonl" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "corpus-" + new Date().toISOString().slice(0, 10) + ".jsonl";
+  a.click();
+});
+$("cls").addEventListener("click", () => {
+  if (confirm("Clear all captured lines?")) {
+    lines = [];
+    localStorage.removeItem("bol_khata_corpus");
+    $("count").textContent = "0 lines captured this session";
+  }
+});
+</script>
+</body>
+</html>
