@@ -173,7 +173,7 @@ Start 7B early; it runs in parallel with development.
 - [x] `LICENSE` (MIT)
 - [x] README commands verified from a fresh clone (200 pytest pass; app imports with requirements.txt only)
 - [x] Docs match the code (MEMORY.md → v0.9; README config/tech-stack/status/roadmap aligned; docs moved under docs/)
-- [ ] Repo stays public until results (or Round 3 end if shortlisted) — keep it up
+- [x] Repo stays public until results (or Round 3 end if shortlisted) — decision: stays **public throughout**, including after results; never switch to private during evaluation
 
 ### 7B. Pitch deck (PDF, max 30 pages, 10 MB, only text is read)
 - [ ] Research and cite: number of kirana stores and micro-merchants, competitor facts, provider pricing
