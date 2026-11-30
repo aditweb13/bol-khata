@@ -176,17 +176,17 @@ Start 7B early; it runs in parallel with development.
 - [x] Repo stays public until results (or Round 3 end if shortlisted) — decision: stays **public throughout**, including after results; never switch to private during evaluation
 
 ### 7B. Pitch deck (PDF, max 30 pages, 10 MB, only text is read)
-- [ ] Research and cite: number of kirana stores and micro-merchants, competitor facts, provider pricing
-- [ ] Problem and users (Lakshmi persona)
-- [ ] Solution and why voice
-- [ ] Addressable market: total, serviceable, obtainable
-- [ ] Dependencies table: Web Speech, speechSynthesis, Sarvam, LLM, WhatsApp, with cost, availability risk, mitigation
-- [ ] Per-shop monthly cost calculation (from Phase 3C)
-- [ ] Go-to-market: distributors, UPI QR and soundbox partners, WhatsApp groups, pilot plan
-- [ ] Business model
-- [ ] Built versus roadmap, honestly
-- [ ] Key points in text, not only in images
-- [ ] Export PDF; check size and page count
+- [x] Research and cite: number of kirana stores and micro-merchants, competitor facts, provider pricing (deck PDF has Appendix A with 8 verify-items; each names the source to check)
+- [x] Problem and users (Lakshmi persona) — slide 2
+- [x] Solution and why voice — slides 3-4
+- [x] Addressable market: total, serviceable, obtainable — slide 7 (TAM/SAM/SOM with verify flags)
+- [x] Dependencies table: Web Speech, speechSynthesis, Sarvam, LLM, WhatsApp, with cost, availability risk, mitigation — slide 9
+- [x] Per-shop monthly cost calculation (from Phase 3C) — slide 10, formula + assumptions table
+- [x] Go-to-market: distributors, UPI QR and soundbox partners, WhatsApp groups, pilot plan — slide 11
+- [x] Business model — slide 12 (free/paid/distributor tiers with prices)
+- [x] Built versus roadmap, honestly — slide 13 (side-by-side table)
+- [x] Key points in text, not only in images — deck is text-heavy; every table is extractable text
+- [x] Export PDF; check size and page count — 15 pages, 0.03 MB (well under 30/10 MB)
 
 ### 7C. Demo video (max 3 minutes, YouTube public or unlisted)
 | Time | Segment | Checklist |
